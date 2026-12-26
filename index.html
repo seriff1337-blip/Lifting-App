@@ -506,7 +506,7 @@ function serialToDate(n) {
   return d.toISOString().slice(0, 10);
 }
 
-/* ---- parse Rok's layout out of a grid ---- */
+/* ---- parse the program sheet's layout out of a grid ---- */
 const SECS = ['Lower body', 'Upper body', 'Back', 'Core'];
 function cellV(grid, r, c) { return (grid[r] && grid[r][c] !== undefined) ? grid[r][c] : null; }
 
@@ -678,7 +678,7 @@ let wbB64 = null, wbName = '', wbAt = 0, sheets = [], weeks = [], log = {}, view
 let pos = { w: null, d: 1, i: 0 };
 let saveTimer = null;
 
-/* ---- where the workbook comes from: Rok's sheet id + the CORS relay ----
+/* ---- where the workbook comes from: the sheet id + the CORS relay ----
    Kept in its own key so it survives a "load a file instead", and so it is
    never evicted by the quota fallback in saveLocal(). Per device on purpose:
    never bake a sheet id into the build, or everyone shares one log. */
@@ -873,7 +873,7 @@ function renderCard() {
   if (!weeks.length) {
     const c = document.createElement('div'); c.className = 'card';
     c.innerHTML = '<div class="tags"><span class="tag main">Start here</span></div>' +
-      '<h1 class="exname">Load Rok\'s file</h1>' +
+      '<h1 class="exname">Load your program</h1>' +
       '<p style="color:var(--ink-2);font-size:15.5px;margin:0 0 16px">Download the week from Google Sheets as <b>.xlsx</b> ' +
       '(File → Download → Microsoft Excel) and pick it below. Everything stays on your phone.</p>';
     host.appendChild(c);
@@ -909,7 +909,7 @@ function renderCard() {
     const cp = document.createElement('p');
     if (/^https?:/i.test(String(r.n).trim())) {
       const a = document.createElement('a'); a.href = String(r.n).trim();
-      a.target = '_blank'; a.rel = 'noopener'; a.textContent = '\u25B6 Watch the video from Rok';
+      a.target = '_blank'; a.rel = 'noopener'; a.textContent = '\u25B6 Watch the video';
       cp.appendChild(a);
     } else { cp.textContent = String(r.n); }
     cn.appendChild(cl); cn.appendChild(cp); card.appendChild(cn);
@@ -944,7 +944,7 @@ function renderCard() {
   const nlab = document.createElement('span'); nlab.className = 'notelbl';
   nlab.textContent = 'My note \u2192 goes in the Comment column';
   card.appendChild(nlab);
-  const nt = document.createElement('textarea'); nt.className = 'note'; nt.placeholder = 'How did it feel? Anything Rok should know\u2026';
+  const nt = document.createElement('textarea'); nt.className = 'note'; nt.placeholder = 'How did it feel? Anything to remember next time\u2026';
   nt.value = e.note || ''; nt.setAttribute('aria-label', 'Note');
   nt.addEventListener('input', function () { e.note = nt.value; save(); });
   card.appendChild(nt);
@@ -1018,14 +1018,14 @@ function renderDone() {
     /* Say so out loud. Finishing a day and seeing nothing happen is the
        worst possible answer to "did it reach the sheet?". */
     ps.className = 'pushstat bad';
-    ps.textContent = 'Not written to Rok’s sheet — the sheet writer is not set up yet. ' +
-      'Open “Connect Rok’s sheet” at the bottom, then “Auto-fill the sheet”. ' +
+    ps.textContent = 'Not written to your sheet — the sheet writer is not set up yet. ' +
+      'Open “Connect your sheet” at the bottom, then “Auto-fill the sheet”. ' +
       'Export still works in the meantime.';
   } else {
-    ps.textContent = log[pushedKey(w.id, pos.d)] ? 'Already in Rok’s sheet.' : '';
+    ps.textContent = log[pushedKey(w.id, pos.d)] ? 'Already in your sheet.' : '';
 
     const pb = document.createElement('button'); pb.type = 'button'; pb.className = 'go alt'; pb.id = 'pushbtn';
-    pb.textContent = '⇧  Fill Day ' + pos.d + ' into Rok’s sheet';
+    pb.textContent = '⇧  Fill Day ' + pos.d + ' into your sheet';
     pb.addEventListener('click', function () {
       pb.disabled = true; pb.textContent = 'Filling…';
       pushDay(w.id, pos.d, false);
@@ -1174,14 +1174,14 @@ function renderFiles() {
   if (wired) {
     const ref = document.createElement('button');
     ref.type = 'button'; ref.className = 'fbtn' + (weeks.length ? ' alt' : ' pri'); ref.id = 'refbtn';
-    ref.textContent = '\u21bb  Refresh from Rok\u2019s sheet';
+    ref.textContent = '\u21bb  Refresh from your sheet';
     ref.addEventListener('click', doFetchSheet);
     box.appendChild(ref);
   }
 
   const pick = document.createElement('button');
   pick.type = 'button'; pick.className = 'fbtn' + (weeks.length || wired ? '' : ' pri');
-  pick.textContent = weeks.length ? 'Load a file instead' : '\ud83d\udcc4  Choose Rok\u2019s .xlsx';
+  pick.textContent = weeks.length ? 'Load a file instead' : '\ud83d\udcc4  Choose your .xlsx';
   let inp = document.getElementById('xlsxin');
   if (!inp) {
     inp = document.createElement('input');
@@ -1197,7 +1197,7 @@ function renderFiles() {
     try { inp.value = ''; } catch (e) {}
     if (pickTimer) clearTimeout(pickTimer);
     pickTimer = setTimeout(function () {
-      stat('This app cannot open a file picker. Connect Rok\u2019s sheet below instead, or open the same page in Chrome.', true);
+      stat('This app cannot open a file picker. Connect your sheet below instead, or open the same page in Chrome.', true);
     }, 2500);
     inp.click();
   });
@@ -1220,18 +1220,18 @@ function renderFiles() {
   ws.style.marginTop = '4px';
   ws.textContent = (src.writer && src.token)
     ? (src.auto === false ? 'Sheet writer ready \u00b7 auto-fill off' : 'Sheet writer ready \u00b7 auto-fill on')
-    : 'Sheet writer not set up \u2014 finishing a day will not reach Rok\u2019s sheet';
+    : 'Sheet writer not set up \u2014 finishing a day will not reach your sheet';
   host.appendChild(ws);
 
-  /* ---- connect Rok's sheet ---- */
+  /* ---- connect the program sheet ---- */
   const d = document.createElement('details'); d.className = 'imp';
   const sm = document.createElement('summary');
-  sm.textContent = wired ? 'Rok\u2019s sheet \u2014 connected' : 'Connect Rok\u2019s sheet';
+  sm.textContent = wired ? 'Your sheet \u2014 connected' : 'Connect your sheet';
   d.appendChild(sm);
   const bd = document.createElement('div'); bd.className = 'impbody';
 
   const p1 = document.createElement('p');
-  p1.textContent = 'Paste the Google Sheets link Rok shared with you. The sheet must be set to ' +
+  p1.textContent = 'Paste the Google Sheets link to your program. The sheet must be set to ' +
     '"Anyone with the link \u2192 Viewer". It is stored on this phone only \u2014 nobody else using ' +
     'this app sees your sheet.';
   bd.appendChild(p1);
@@ -1266,13 +1266,14 @@ function renderFiles() {
   const wbody = document.createElement('div');
   const wp = document.createElement('p');
   wp.textContent = 'Optional. With this set up, finishing a day writes your reps, weights, RPE and ' +
-    'comments straight into Rok’s sheet — no export, no file to send. Needs the small Apps Script ' +
-    'from relay/sheet-writer.gs deployed by someone with edit rights on the sheet.';
+    'comments straight into your sheet — no export, no file to send. Your coach gives you the ' +
+    'address and your own token; the token is yours alone and only unlocks your sheet. ' +
+    'Setting it up yourself: see relay/README.md.';
   wbody.appendChild(wp);
   w2.appendChild(wbody);
   bd.appendChild(w2);
   const iWrite = fieldRow('Writer address (…/exec)', src.writer || '', 'https://script.google.com/macros/s/…/exec');
-  const iTok = fieldRow('Shared token', src.token || '', 'the same string you put in the script');
+  const iTok = fieldRow('Your token', src.token || '', 'the token your coach gave you');
   iTok.type = 'text';
   wbody.appendChild(iWrite.parentNode); wbody.appendChild(iTok.parentNode);
 
@@ -1296,9 +1297,9 @@ function renderFiles() {
     if (writer && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.test(writer)) {
       stat('The writer address should be the Apps Script /exec link — it looks like https://script.google.com/macros/s/…/exec', true); return;
     }
-    if (writer && !token) { stat('The writer needs the same token you put in the script.', true); return; }
+    if (writer && !token) { stat('The writer needs your token \u2014 the one set for your sheet in the script.', true); return; }
     saveSrc({
-      id: id, relay: relay, url: iSheet.value.trim(), label: src.label || 'Rok\u2019s sheet',
+      id: id, relay: relay, url: iSheet.value.trim(), label: 'your sheet',
       writer: writer || '', token: token || '', auto: !!autoBox.checked
     });
     d.open = false; renderFiles();
@@ -1386,13 +1387,13 @@ async function doImport(file) {
   }
 }
 
-/* ---- pull the workbook straight from Rok's Google Sheet, via the relay ---- */
+/* ---- pull the workbook straight from the Google Sheet, via the relay ---- */
 async function doFetchSheet() {
   const src = loadSrc();
-  if (!src.id) { stat('Paste Rok\u2019s sheet link first \u2014 open "Connect Rok\u2019s sheet" just below.', true); return; }
+  if (!src.id) { stat('Paste your sheet link first \u2014 open "Connect your sheet" just below.', true); return; }
   const btn = $('refbtn'), was = btn ? btn.textContent : '';
   if (btn) { btn.disabled = true; btn.textContent = 'Fetching\u2026'; }
-  stat('Fetching the latest from Rok\u2019s sheet\u2026');
+  stat('Fetching the latest from your sheet\u2026');
   try {
     let u;
     try {
@@ -1411,8 +1412,8 @@ async function doFetchSheet() {
       throw new Error('the relay answered ' + r.status + '.' + extra);
     }
     const buf = await r.arrayBuffer();
-    const found = await ingest(buf, src.label || 'Rok\u2019s sheet', true);
-    stat(loadedMsg(found, 'Rok\u2019s sheet') + ' \u00b7 your logged numbers were kept.');
+    const found = await ingest(buf, 'your sheet', true);
+    stat(loadedMsg(found, 'your sheet') + ' \u00b7 your logged numbers were kept.');
   } catch (err) {
     const off = (typeof navigator !== 'undefined' && navigator.onLine === false);
     let why = String(err.message || 'something went wrong');
@@ -1473,7 +1474,7 @@ function buildEdits(scope) {
   return byTab;
 }
 
-/* ---- push a finished day straight into Rok's Google Sheet ----
+/* ---- push a finished day straight into the Google Sheet ----
    The relay only reads; Google has no anonymous write. Writing goes through a
    small Apps Script web app that runs as whoever deployed it, so it carries
    that person's edit rights on the sheet. */
@@ -1483,7 +1484,7 @@ function pushedKey(wid, dn) { return wid + '|PUSHED|' + dn; }
 async function pushDay(wid, dn, auto) {
   const src = loadSrc();
   if (!src.writer || !src.token) {
-    if (!auto) stat('Set up the sheet writer first \u2014 open "Connect Rok\u2019s sheet" below.', true);
+    if (!auto) stat('Set up the sheet writer first \u2014 open "Connect your sheet" below.', true);
     return { ok: false, skipped: true };
   }
   const edits = flatEdits(buildEdits({ wid: wid, dn: dn }));
@@ -1496,7 +1497,7 @@ async function pushDay(wid, dn, auto) {
   if (pushing) return { ok: false, skipped: true };
 
   pushing = true;
-  pushStat('Filling Day ' + dn + ' into Rok\u2019s sheet\u2026');
+  pushStat('Filling Day ' + dn + ' into your sheet\u2026');
   const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   const timer = ctl ? setTimeout(function () { ctl.abort(); }, 45000) : null;
   try {
@@ -1518,7 +1519,7 @@ async function pushDay(wid, dn, auto) {
 
     log[pushedKey(wid, dn)] = fp;
     save();
-    pushStat('Day ' + dn + ' is in Rok\u2019s sheet \u2014 ' + data.written + ' cell' +
+    pushStat('Day ' + dn + ' is in your sheet \u2014 ' + data.written + ' cell' +
       (data.written === 1 ? '' : 's') + ' filled' +
       (data.skipped ? ', ' + data.skipped + ' skipped (formulas left alone)' : '') + '.', 'ok');
     return { ok: true, written: data.written };
@@ -1536,7 +1537,7 @@ async function pushDay(wid, dn, auto) {
   } finally {
     if (timer) clearTimeout(timer);
     pushing = false;
-    const bt = $('pushbtn'); if (bt) { bt.disabled = false; bt.textContent = '\u21e7  Fill Day ' + dn + ' into Rok\u2019s sheet'; }
+    const bt = $('pushbtn'); if (bt) { bt.disabled = false; bt.textContent = '\u21e7  Fill Day ' + dn + ' into your sheet'; }
   }
 }
 

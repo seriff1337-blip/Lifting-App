@@ -6,43 +6,94 @@
  * this is: a tiny web app deployed "Execute as: me", so every write it makes
  * carries the deploying account's permission on the spreadsheet.
  *
- * ── Who deploys it ───────────────────────────────────────────────────────────
- * Whoever can edit the sheet. If Rok has shared it with you as an Editor, you
- * can deploy it yourself. If you only have Viewer access, either ask him to
- * change you to Editor, or send him this file to deploy on his side — the code
- * is identical either way, only the account differs.
+ * There are two ways to run it. Pick one.
+ *
+ * ── ONE ATHLETE (simplest) ───────────────────────────────────────────────────
+ * Fill in SHEET_ID and TOKEN. Leave CLIENTS empty. The writer will only ever
+ * touch that one spreadsheet.
+ *
+ * ── A COACH WITH SEVERAL ATHLETES ────────────────────────────────────────────
+ * Leave SHEET_ID and TOKEN blank and fill in CLIENTS instead: one line per
+ * athlete, their sheet id on the left, a token you invent for them on the
+ * right. Deploy once. Every athlete gets the SAME /exec address but their OWN
+ * token, and a token only ever unlocks the sheet sitting next to it — athlete
+ * A cannot write into athlete B's sheet even if she learns the id.
+ *
+ * Adding an athlete later: add a line, then Deploy → Manage deployments →
+ * edit → Version: New version → Deploy. The /exec address does not change.
+ *
+ * The account that deploys this must have Editor access to every sheet listed.
+ * For a coach that is usually automatic, since the coach made the sheets.
  *
  * ── Setup ────────────────────────────────────────────────────────────────────
  * 1. script.google.com → New project. Paste this in, replacing everything.
- * 2. Fill in SHEET_ID and TOKEN below.
- *      SHEET_ID is the long id in the sheet's URL, between /d/ and /edit.
- *      TOKEN is any long random string you invent. Keep it to yourself.
+ * 2. Fill in EITHER SHEET_ID + TOKEN, OR CLIENTS (see above).
+ *      A sheet id is the long string in the sheet's URL between /d/ and /edit.
+ *      A token is any long random string you invent.
  * 3. Deploy → New deployment → type "Web app".
  *      Execute as:     Me
- *      Who has access: Anyone
- *    Deploy, approve the permission prompt, and copy the /exec URL.
- * 4. In the app: Connect Rok's sheet → Auto-fill the sheet → paste the /exec
- *    URL and the same TOKEN → Save.
+ *      Who has access: Anyone        ← not "Anyone with a Google account"
+ *    Deploy, approve the prompt, copy the /exec URL.
+ * 4. In the app: Connect your sheet → Auto-fill the sheet → paste the /exec
+ *    URL and that athlete's token → Save.
+ *
+ * Open the /exec URL in a browser at any time to check it is alive.
  *
  * ── What it will and will not do ─────────────────────────────────────────────
- * It writes single cells that the app names by row and column, and nothing
- * else. It refuses to touch a cell that currently holds a formula, so Rok's
- * volume and percentage columns cannot be clobbered by a bad request. It only
- * ever opens the one spreadsheet named in SHEET_ID.
+ * It writes single cells named by row and column, and nothing else. It refuses
+ * to touch a cell that currently holds a formula, so volume and percentage
+ * columns cannot be clobbered by a bad request. It will only open a sheet that
+ * is named in the configuration below.
  *
  * ── Be aware ─────────────────────────────────────────────────────────────────
- * "Who has access: Anyone" means anyone who learns this URL *and* the token can
- * write to the sheet. Keep the token out of anything public — the app asks you
- * to type it in on the phone precisely so it never has to live in the source.
- * If you think it has leaked: change TOKEN here, redeploy, and update the app.
+ * "Who has access: Anyone" means anyone holding the URL *and* a valid token can
+ * write to the matching sheet. Keep tokens out of anything public — the app
+ * asks each athlete to type theirs in on the phone precisely so it never has to
+ * live in the source. If one leaks, change that athlete's line and redeploy;
+ * the others are unaffected.
  */
 
-var SHEET_ID = 'PASTE_THE_SHEET_ID_HERE';
-var TOKEN = 'PASTE_A_LONG_RANDOM_STRING_HERE';
+/* ── one-athlete mode ─────────────────────────────────────────────────────── */
+var SHEET_ID = '';
+var TOKEN = '';
+
+/* ── coach mode: 'sheet id': 'that athlete's token' ───────────────────────── */
+var CLIENTS = {
+  // '1AbCdEf...ZigaSheetId': 'sbs-a-long-random-string-for-ziga',
+  // '1XyZ123...AnnaSheetId': 'sbs-a-different-random-string-for-anna',
+};
 
 var MAX_EDITS = 2000;
 var MAX_ROW = 20000;
 var MAX_COL = 200;
+
+function activeClients_() {
+  var out = {};
+  for (var id in CLIENTS) {
+    if (id && CLIENTS[id] && id.indexOf('...') < 0) out[id] = CLIENTS[id];
+  }
+  return out;
+}
+
+/* Decide which spreadsheet this request is allowed to touch, or why not. */
+function authorise_(sheetId, token) {
+  var clients = activeClients_();
+  var ids = Object.keys(clients);
+
+  if (ids.length) {
+    if (!sheetId) return { error: 'The app did not say which sheet to write to. Reconnect the sheet in the app.' };
+    if (!clients[sheetId]) return { error: 'That sheet is not set up on this writer. Ask your coach to add it.' };
+    if (token !== clients[sheetId]) return { error: 'Wrong token for that sheet.' };
+    return { id: sheetId };
+  }
+
+  if (!TOKEN || !SHEET_ID) {
+    return { error: 'This writer has no sheet configured yet. Fill in SHEET_ID and TOKEN, or CLIENTS, and redeploy.' };
+  }
+  if (token !== TOKEN) return { error: 'Wrong token.' };
+  if (sheetId && sheetId !== SHEET_ID) return { error: 'This writer is set up for a different spreadsheet.' };
+  return { id: SHEET_ID };
+}
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
@@ -53,12 +104,7 @@ function doPost(e) {
   }
 
   try {
-    if (TOKEN === 'PASTE_A_LONG_RANDOM_STRING_HERE' || !TOKEN) {
-      return out({ ok: false, error: 'The script still has its placeholder token. Edit TOKEN and redeploy.' });
-    }
-    if (!e || !e.postData || !e.postData.contents) {
-      return out({ ok: false, error: 'Empty request.' });
-    }
+    if (!e || !e.postData || !e.postData.contents) return out({ ok: false, error: 'Empty request.' });
 
     var body;
     try {
@@ -67,10 +113,8 @@ function doPost(e) {
       return out({ ok: false, error: 'Body was not JSON.' });
     }
 
-    if (body.token !== TOKEN) return out({ ok: false, error: 'Wrong token.' });
-    if (body.sheetId && body.sheetId !== SHEET_ID) {
-      return out({ ok: false, error: 'This writer is pinned to a different spreadsheet.' });
-    }
+    var auth = authorise_(String(body.sheetId || ''), String(body.token || ''));
+    if (auth.error) return out({ ok: false, error: auth.error });
 
     var edits = body.edits;
     if (!edits || !edits.length) return out({ ok: false, error: 'No cells to write.' });
@@ -78,7 +122,7 @@ function doPost(e) {
 
     var ss;
     try {
-      ss = SpreadsheetApp.openById(SHEET_ID);
+      ss = SpreadsheetApp.openById(auth.id);
     } catch (err) {
       return out({ ok: false, error: 'Cannot open that spreadsheet. The account this script runs as needs Editor access to it.' });
     }
@@ -93,12 +137,12 @@ function doPost(e) {
       var name = String(ed.tab || '');
       if (!tabs[name]) {
         var sh = ss.getSheetByName(name);
-        if (!sh) return out({ ok: false, error: 'No tab named "' + name + '" in the sheet.' });
+        if (!sh) return out({ ok: false, error: 'No tab named "' + name + '" in that sheet.' });
         tabs[name] = sh;
       }
 
       var cell = tabs[name].getRange(r, c);
-      /* Never overwrite a formula — that is Rok's arithmetic, not our data. */
+      /* Never overwrite a formula — that is the coach's arithmetic, not our data. */
       if (cell.getFormula()) { skipped++; continue; }
 
       var v = ed.v;
@@ -116,10 +160,17 @@ function doPost(e) {
   }
 }
 
-/* A plain GET is handy for checking the deployment is alive. It reveals
-   nothing and writes nothing. */
+/* A plain GET is handy for checking the deployment is alive. It reports how
+   many sheets are configured, never which ones, and never a token. */
 function doGet() {
-  return out({ ok: true, service: 'set-by-set sheet writer', ready: TOKEN !== 'PASTE_A_LONG_RANDOM_STRING_HERE' });
+  var n = Object.keys(activeClients_()).length;
+  return out({
+    ok: true,
+    service: 'set-by-set sheet writer',
+    mode: n ? 'coach' : 'single',
+    sheets: n ? n : ((SHEET_ID && TOKEN) ? 1 : 0),
+    ready: n > 0 || !!(SHEET_ID && TOKEN)
+  });
 }
 
 function out(obj) {
