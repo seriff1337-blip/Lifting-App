@@ -43,7 +43,8 @@
 body{
   background:var(--ground); color:var(--ink);
   font-family:var(--ui); font-size:16px; line-height:1.45;
-  margin:0; padding:0 16px; padding-block:0 40px;
+  margin:0;
+  padding:0 max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   -webkit-font-smoothing:antialiased;
 }
 .wrap{max-width:560px; margin:0 auto; min-width:0}
@@ -53,16 +54,16 @@ button{font:inherit; color:inherit; cursor:pointer}
 /* ---------- top bar ---------- */
 .bar{
   position:sticky; top:0; z-index:20; background:var(--ground);
-  padding-block:14px 10px; border-bottom:1px solid var(--line-soft);
+  padding-block:calc(14px + env(safe-area-inset-top)) 10px; border-bottom:1px solid var(--line-soft);
 }
 .bar-top{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; min-width:0}
 .bar-top>*{min-width:0}
 .brand{font-family:var(--disp); font-weight:900; font-size:15px; letter-spacing:.14em; text-transform:uppercase}
 .brand span{color:var(--acc)}
 .wk{
-  font-family:var(--ui); font-size:13px; font-weight:600; color:var(--ink-2);
+  font-family:var(--ui); font-size:16px; font-weight:600; color:var(--ink-2);
   background:var(--surface-2); border:1px solid var(--line); border-radius:8px;
-  padding:5px 9px; max-width:170px; min-width:0; flex:0 1 auto;
+  padding:7px 12px; min-height:40px; max-width:190px; min-width:0; flex:0 1 auto;
   text-overflow:ellipsis; overflow:hidden;
 }
 .days{display:grid; grid-template-columns:repeat(auto-fit,minmax(68px,1fr)); gap:6px}
@@ -131,7 +132,7 @@ button{font:inherit; color:inherit; cursor:pointer}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tick[aria-pressed="true"]{color:#04170D}}
 
 .note{width:100%; background:var(--surface-2); border:1px solid var(--line); border-radius:12px;
-  padding:10px 12px; font:inherit; font-size:15px; color:var(--ink); resize:vertical; min-height:44px; outline:none}
+  padding:10px 12px; font:inherit; font-size:16px; color:var(--ink); resize:vertical; min-height:44px; outline:none}
 .note:focus{border-color:var(--acc)}
 .coach{background:var(--acc-soft); border:1px solid var(--acc); border-radius:12px;
   padding:10px 12px; margin:0 0 14px}
@@ -262,7 +263,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 .srcrow label{display:block; font-size:11px; font-weight:700; letter-spacing:.1em;
   text-transform:uppercase; color:var(--ink-3); margin-bottom:4px}
 .srcrow input{width:100%; background:var(--sunk); border:1px solid var(--line); border-radius:10px;
-  padding:11px 12px; font-size:14px; color:var(--ink); outline:none}
+  padding:11px 12px; font-size:16px; color:var(--ink); outline:none}
 .srcrow input:focus{border-color:var(--acc)}
 .impbody .go.ghost{margin-top:8px; background:none; border-color:var(--line); color:var(--ink-3)}
 details.adv{margin:0 0 10px}
